@@ -20,5 +20,16 @@ public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
             """)
     Usuario findByEmail(@Param("email") String email);
 
+    /*
+        Método para consultar 1 usuario no banco de dados
+        atraves do email e da senha informados
+    */
+    @Query("""
+            SELECT u FROM Usuario u
+            WHERE u.email = :email
+            AND u.senha = :senha
+            """)
+    Usuario findByEmailAndSenha(@Param("email") String email, @Param("senha") String senha);
+
 
 }

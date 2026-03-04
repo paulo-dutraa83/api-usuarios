@@ -1,10 +1,13 @@
 package br.com.cotiinformatica.api_usuarios.services;
 
+import br.com.cotiinformatica.api_usuarios.dtos.AutenticarUsuarioRequest;
+import br.com.cotiinformatica.api_usuarios.dtos.AutenticarUsuarioResponse;
 import br.com.cotiinformatica.api_usuarios.dtos.CriarUsuarioRequest;
 import br.com.cotiinformatica.api_usuarios.dtos.CriarUsuarioResponse;
 import br.com.cotiinformatica.api_usuarios.entities.Usuario;
 import br.com.cotiinformatica.api_usuarios.enums.Perfil;
 import br.com.cotiinformatica.api_usuarios.repositories.UsuarioRepository;
+import org.apache.commons.lang3.time.CalendarUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -19,6 +22,30 @@ public class UsuarioService {
     //Injeção de dependencia
     @Autowired
     private UsuarioRepository usuarioRepository;
+
+    //Metodo para realizar o serviço de autentificação de usuario
+    public AutenticarUsuarioResponse autenticar(AutenticarUsuarioRequest request){
+
+        //Validando os campos para logar
+        validarSenha(request.senha());
+
+        //Consultando o usuario no banco de dados
+        var usuario = usuarioRepository.findByEmailAndSenha(request.email(), criptografar(request.senha()));
+
+        if(usuario == null) { //Nenhum usuario encontrado
+            throw new IllegalArgumentException("Acesso negado. Usuario nao encontrado");
+        }
+
+        return new AutenticarUsuarioResponse(
+                usuario.getId(),
+                usuario.getNome(),
+                usuario.getEmail(),
+                usuario.getPerfil().toString(),
+                LocalDateTime.now(),
+                null //TODO gerar o token JWT
+        );
+
+    }
 
     //Metodo para realizar o serviço de cadstro do usuario
     public CriarUsuarioResponse criar(CriarUsuarioRequest request) {
