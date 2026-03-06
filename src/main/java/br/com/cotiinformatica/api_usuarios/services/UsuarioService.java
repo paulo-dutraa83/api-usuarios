@@ -7,13 +7,17 @@ import br.com.cotiinformatica.api_usuarios.dtos.CriarUsuarioResponse;
 import br.com.cotiinformatica.api_usuarios.entities.Usuario;
 import br.com.cotiinformatica.api_usuarios.enums.Perfil;
 import br.com.cotiinformatica.api_usuarios.repositories.UsuarioRepository;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.SignatureAlgorithm;
 import org.apache.commons.lang3.time.CalendarUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.util.Date;
 import java.util.regex.Pattern;
 
 @Service
@@ -22,6 +26,10 @@ public class UsuarioService {
     //Injeção de dependencia
     @Autowired
     private UsuarioRepository usuarioRepository;
+
+    //pegando a chave que mapiei la no application.properties
+    @Value("${jwt.secret}")
+    private String jwtSecret;
 
     //Metodo para realizar o serviço de autentificação de usuario
     public AutenticarUsuarioResponse autenticar(AutenticarUsuarioRequest request){
@@ -42,7 +50,7 @@ public class UsuarioService {
                 usuario.getEmail(),
                 usuario.getPerfil().toString(),
                 LocalDateTime.now(),
-                null //TODO gerar o token JWT
+                gerarToken(usuario.getEmail())
         );
 
     }
@@ -134,5 +142,16 @@ public class UsuarioService {
         } catch (NoSuchAlgorithmException e) {
             throw new RuntimeException("Erro ao gerar hash SHA-256", e);
         }
+    }
+
+    //Metodo para gerar o TOKEN JWT do usuario
+    private String gerarToken(String usuario) {
+
+        //Gerando o token jwt
+        return Jwts.builder()
+                .setSubject(usuario) //identificação do usuário
+                .setIssuedAt(new Date()) //data de geração do token
+                .signWith(SignatureAlgorithm.HS256, jwtSecret) //Chave para assinatura
+                .compact(); //Gerando o token
     }
 }
